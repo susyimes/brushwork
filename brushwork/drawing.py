@@ -13,7 +13,7 @@ import numpy as np
 from .sketch import Sketch
 
 
-SHAPES = ('background', 'ellipse', 'rect', 'polygon', 'spline', 'ribbon')
+SHAPES = ('background', 'ellipse', 'rect', 'polygon', 'spline', 'ribbon', 'ellipsoids')
 OPERATIONS = SHAPES + ('line', 'tint', 'form_shadow', 'form_light', 'cast_shadow',
                        'direction', 'detail', 'sheen_field', 'region_props')
 
@@ -61,6 +61,11 @@ def _translated(op, dx, dy):
     if op['op'] == 'rect':
         args['x'] += dx
         args['y'] += dy
+    if op['op'] == 'ellipsoids':
+        for item in args.get('items', ()):
+            translate_keys(item, ('center',))
+            if item.get('floor') is not None:
+                item['floor'] += dy
     translate_keys(args, ('center', 'blob'), ('points', 'path', 'ramp'))
     color = args.get('color')
     if isinstance(color, dict):

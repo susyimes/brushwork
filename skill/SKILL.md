@@ -1,7 +1,7 @@
 ---
 name: brushwork-painting
 description: "用 brushwork 的 Python 画笔作画，按对象修改底稿或已有画作，检查局部前后对照。动画可用分层、逐帧重画或笔触运动。"
-version: 1.3.0
+version: 1.4.0
 platforms: [windows, linux]
 metadata:
   hermes:
@@ -87,6 +87,7 @@ st.save_image('lemon.png')
 | `ellipse` | `center, rx, ry, rot`（度） |
 | `rect` | `x, y, w, h` |
 | `ribbon` | `path, width`；width 可为数、`[起, 止]` 或逐点列表 |
+| `ellipsoids` | `items`：一次画一批有体积的圆形，后面的盖住前面的。每项 `center, rx, ry, rot, color`，加 `shade, lit`（背光面、受光面的颜色，不给就是平涂）、`light`（朝光的方向 `[x, y, z]`，z 为负是光在物体后面，只有朝光的边缘亮）、`bands`（分成几档明暗，即赛璐璐阴影）、`floor`（y 以下切平，积云的平底）、`opacity`。每个只在自己的范围里算，几百个也快：石墙里的石头、云团、果子、珠子。颜色和透明度写在每一项里；`region`、`direction`、`detail`、`name` 和区域属性对整批生效，`light` 给整批一个默认光向 |
 
 形状共有的可选参数：`color`、`region`（名字，自动登记）、`direction`、`detail`、`soft`（边缘虚化，单位）、`opacity`、`name`（把这块形状存成具名 mask），以及区域属性 `style`、`brush`、`length`、`vary`、`black`。只给 `name` 不给颜色和区域，就只是圈出一块地方供以后引用。
 
@@ -318,6 +319,7 @@ python brush.py crop  <图片> X Y W H [--zoom 2]                  # 从任何�
 - **小圆点要叠出来**：一笔比它自己还宽的短笔，会被两端的收笔吃掉，几乎什么都不留。瞳孔、圆的高光这类小点，用几道并排的短横笔叠成。
 - **精细的小东西一层干了再画下一层**：画眼睛时每层之间 `st.cv.dry(1.0)`，笔触里写 `pickup=0`，否则后一笔会把前一层还湿的颜料带起来，瞳孔和虹膜的深色会被混掉。
 - **薄云、卷云用底稿画**：在底稿里叠几条半透明、边缘虚化的 `ribbon`，让天空自己的笔触去画它们。用噪声阈值做会碎成一片小点，用 `strokes` 直接画会变成生硬的白弧。
+- **成团的云、成堆的石头用 `ellipsoids`**：几个大团加上顶上的小鼓包就是一朵积云，`floor` 切出平底；逆着太阳的云把 `light` 的 z 设成负的，只剩一圈亮边。石墙先铺一层深色缝隙，再按从远到近的顺序排石头，近处的盖住远处的。每块石头再叠一个错开的小团，轮廓才不像一排鸡蛋。之后给那块区域 `direction` 一个带 `spread` 的角度，笔触不会排成靶心。
 - 速度参考：1000 像素宽的静物约 10 秒，2000 像素的海景约 5 秒，3200×4000 的人物约 80 秒。
 
 ## 自检

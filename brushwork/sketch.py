@@ -323,6 +323,85 @@ class Sketch:
             w = np.interp(np.linspace(0, 1, len(pl)), np.linspace(0, 1, len(w)), w)
         return self._apply(self.ra.stroke(pl, w), **kw)
 
+    def ellipsoids(self, items, region=None, direction=None, detail=None, light=(-0.3, -0.85, 0.45), name=None,
+                   **props):
+        """Many rounded forms at once, back to front: stones packed in a wall, the puffs of a cloud
+        bank, fruit in a bowl, beads.  Each is worked out only inside its own box, so hundreds cost
+        about as much as one full-canvas shape.
+
+        items: a list of dicts, each with
+          center [x, y], rx, ry (default rx), rot (degrees), color: the colour of the form, and
+          shade, lit: the colours of the side turned away from / toward the light.  Give both to
+            model the form; leave both out to lay it in flat.
+          light [lx, ly, lz]: toward the light, defaulting to the call's `light`.  lz > 0 lights the
+            face toward us; lz < 0 puts the light behind the form, so only the rims facing it catch
+            it (a cloud against the sun).
+          bands: posterise the shading into this many soft steps (cel shading).
+          floor: cut the form off flat below this y (the flat base of a cumulus).
+          opacity: 0..1.
+        Items later in the list cover earlier ones.  region, direction, detail, name and the region
+        properties (style, brush, length, vary, black) apply to the whole call."""
+        rid = self.rid(region, **props) if region is not None else None
+        s = self.s
+        union = np.zeros((self.GH, self.GW), np.float32) if (name or direction is not None) else None
+        for it in items:
+            cx, cy = (float(v) for v in it['center'][:2])
+            rx = float(it['rx'])
+            ry = float(it.get('ry', rx))
+            if rx <= 0 or ry <= 0:
+                continue
+            rot = math.radians(float(it.get('rot', 0.0)))
+            R = max(rx, ry)
+            x0, x1 = max(0, int((cx - R) * s) - 2), min(self.GW, int((cx + R) * s) + 3)
+            y0, y1 = max(0, int((cy - R) * s) - 2), min(self.GH, int((cy + R) * s) + 3)
+            if x1 <= x0 or y1 <= y0:
+                continue
+            X = self.X[y0:y1, x0:x1] - cx
+            Y = self.Y[y0:y1, x0:x1] - cy
+            c, sn = math.cos(rot), math.sin(rot)
+            u = (X * c + Y * sn) / rx
+            v = (-X * sn + Y * c) / ry
+            r = np.sqrt(u * u + v * v)
+            a = np.clip((1.0 - r) * min(rx, ry) * s, 0, 1) * float(it.get('opacity', 1.0))
+            if it.get('floor') is not None:
+                a = a * np.clip((float(it['floor']) - cy - Y) * s / 1.5, 0, 1)
+            if not (a > 0).any():
+                continue
+            base = C.as_lin(it.get('color', '#808080'))
+            if it.get('shade') is None and it.get('lit') is None:
+                col = np.broadcast_to(base, a.shape + (3,))
+            else:
+                shade = C.as_lin(it['shade']) if it.get('shade') is not None else base
+                lit = C.as_lin(it['lit']) if it.get('lit') is not None else base
+                L = np.asarray(it.get('light', light), np.float64)
+                L = L / (np.linalg.norm(L) + 1e-12)
+                nz = np.sqrt(np.clip(1.0 - r * r, 0, 1))
+                t = np.clip(((u * c - v * sn) * L[0] + (u * sn + v * c) * L[1] + nz * L[2]) * 0.5 + 0.5, 0, 1)
+                k = it.get('bands')
+                if k:
+                    q = t * float(k)
+                    f = q - np.floor(q)
+                    t = (np.floor(q) + np.clip((f - 0.5) * 4 + 0.5, 0, 1)) / float(k)
+                t = t[..., None]
+                col = np.where(t < 0.5, shade + (base - shade) * np.clip(t * 2, 0, 1),
+                               base + (lit - base) * np.clip(t * 2 - 1, 0, 1))
+            tgt = self.target[y0:y1, x0:x1]
+            tgt[:] = tgt * (1.0 - a[..., None]) + col * a[..., None]
+            hard = a > 0.5
+            if rid is not None:
+                self.region[y0:y1, x0:x1][hard] = rid
+            if detail is not None:
+                self.rmin[y0:y1, x0:x1][hard] = float(detail)
+            if union is not None:
+                np.maximum(union[y0:y1, x0:x1], a, out=union[y0:y1, x0:x1])
+        self.version += 1
+        if union is not None:
+            if direction is not None:
+                self.direction(union, direction)
+            if name:
+                self.masks[name] = union
+        return union
+
     # ------------------------------------------------------------------ modelling
     def tint(self, mask, color, amount=1.0, blob=None, ramp=None, noise=None, soft=0.0):
         """Mix the intended colour toward `color` inside a mask.

@@ -41,8 +41,8 @@ from . import media as MEDIA
 from .edit_cli import add_commands, read_ops
 from .studio import PASSES, SIZES, STYLE, Studio, _imwrite
 
-SKETCH_OPS = ('background', 'polygon', 'spline', 'ellipse', 'rect', 'ribbon', 'tint', 'form_shadow', 'form_light',
-              'cast_shadow', 'line', 'direction', 'detail', 'sheen_field', 'region_props')
+SKETCH_OPS = ('background', 'polygon', 'spline', 'ellipse', 'rect', 'ribbon', 'ellipsoids', 'tint', 'form_shadow',
+              'form_light', 'cast_shadow', 'line', 'direction', 'detail', 'sheen_field', 'region_props')
 STUDIO_OPS = ('tone_ground', 'underpaint', 'block_in', 'cut_in', 'mend', 'refine', 'soften', 'strokes', 'dabs',
               'glaze', 'sheen', 'dry', 'paint', 'look', 'set_drawing', 'edit_drawing')
 STATE_FILES = ('meta.json', 'canvas.npz', 'sketch.npz')

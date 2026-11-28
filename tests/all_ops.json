@@ -15,6 +15,13 @@
   {"op": "spline", "points": [[430, 230], [570, 230], [590, 180], [410, 180]], "color": "#d8c4a0", "region": "vase"},
   {"op": "ribbon", "path": [[280, 330], [500, 270], [720, 330]], "width": [10, 40], "color": "#b0303a",
    "region": "ribbon", "direction": {"along": [[280, 330], [500, 270], [720, 330]]}, "detail": 1.4, "soft": 1},
+  {"op": "ellipsoids", "region": "pebbles", "detail": 1.6, "name": "pebbles", "direction": {"angle": 0, "spread": 40},
+   "style": "body", "vary": 0.3, "items": [
+     {"center": [140, 1080], "rx": 60, "ry": 40, "rot": 10, "color": "#7a7e84", "shade": "#2a2c30", "lit": "#d8dadc"},
+     {"center": [230, 1120], "rx": 50, "color": "#8a7a6a", "shade": "#2a2420", "lit": "#e6d8c8", "bands": 3},
+     {"center": [860, 1090], "rx": 70, "ry": 30, "color": "#9a9ca8", "shade": "#4a4c58", "lit": "#ffffff",
+      "light": [0.4, -0.8, -0.3], "floor": 1100},
+     {"center": [780, 1150], "rx": 30, "ry": 18, "color": "#c08050", "opacity": 0.8}]},
   {"op": "form_shadow", "mask": "vase", "color": "#3a2620", "width": 60, "amount": 0.7},
   {"op": "form_light", "mask": "vase", "color": "#fff6e0", "width": 30, "amount": 0.5},
   {"op": "cast_shadow", "caster": ["vase", "foot"], "onto": "floor", "color": "#120c08", "offset": [40, 30], "blur": 8},
